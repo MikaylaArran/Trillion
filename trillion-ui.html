@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trillion</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0E0F13;color:#fff;font-family:'Inter',sans-serif;overflow:hidden;height:100vh;width:100vw}
+#app{position:relative;width:100%;height:100vh;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.nb{position:absolute;border-radius:50%;filter:blur(80px);z-index:2;pointer-events:none}
+.nb1{width:600px;height:400px;background:radial-gradient(circle,rgba(45,212,168,.14) 0%,transparent 70%);top:8%;left:12%;animation:nd 25s ease-in-out infinite}
+.nb2{width:500px;height:500px;background:radial-gradient(circle,rgba(100,80,200,.1) 0%,transparent 70%);top:35%;right:8%;animation:nd 30s ease-in-out infinite reverse;animation-delay:-10s}
+.nb3{width:380px;height:280px;background:radial-gradient(circle,rgba(50,100,200,.08) 0%,transparent 70%);bottom:15%;left:5%;animation:nd 22s ease-in-out infinite;animation-delay:-16s}
+@keyframes nd{0%,100%{opacity:.7;transform:translate(0,0) scale(1)}33%{opacity:.95;transform:translate(28px,-18px) scale(1.04)}66%{opacity:.5;transform:translate(-18px,12px) scale(.96)}}
+
+/* Header */
+.hdr{position:fixed;top:0;left:0;right:0;height:56px;z-index:40;display:flex;align-items:center;padding:0 20px;background:rgba(14,15,19,.2);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.06)}
+.wm{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600;letter-spacing:-.02em}
+.wmdot{width:8px;height:8px;border-radius:50%;background:#2DD4A8;box-shadow:0 0 10px rgba(45,212,168,.9)}
+.hdr-r{margin-left:auto;display:flex;align-items:center;gap:8px}
+.gbtn{width:34px;height:34px;border-radius:8px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,.45);transition:background 180ms,color 180ms;position:relative}
+.gbtn:hover{background:rgba(255,255,255,.09);color:rgba(255,255,255,.9)}
+.gbtn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.5}
+.bdg{position:absolute;top:7px;right:7px;width:5px;height:5px;border-radius:50%;background:#2DD4A8}
+.conn-pill{font-size:10px;font-family:'JetBrains Mono',monospace;letter-spacing:.05em;padding:3px 8px;border-radius:20px;border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.35);background:rgba(255,255,255,.03);transition:all 300ms}
+.conn-pill.ok{color:rgba(45,212,168,.9);border-color:rgba(45,212,168,.3);background:rgba(45,212,168,.08)}
+.conn-pill.err{color:rgba(255,90,90,.8);border-color:rgba(255,90,90,.3);background:rgba(255,90,90,.06)}
+
+/* Activity panel */
+.apanel{position:fixed;top:56px;right:0;bottom:0;width:240px;z-index:30;background:rgba(14,15,19,.2);backdrop-filter:blur(14px);border-left:1px solid rgba(255,255,255,.06);transition:width 320ms cubic-bezier(.16,1,.3,1);overflow:hidden}
+.apanel.col{width:32px}
+.ptgl{position:absolute;top:12px;left:9px;width:16px;height:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(255,255,255,.35);transition:color 180ms,transform 320ms cubic-bezier(.16,1,.3,1);z-index:2}
+.ptgl:hover{color:rgba(255,255,255,.8)}
+.apanel.col .ptgl{transform:rotate(180deg)}
+.pcont{padding:44px 14px 16px;overflow-y:auto;height:100%;opacity:1;transition:opacity 200ms}
+.apanel.col .pcont{opacity:0;pointer-events:none}
+.psec{margin-bottom:22px}
+.psec-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.psec-t{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.3);font-family:'JetBrains Mono',monospace}
+.psec-c{font-size:10px;font-family:'JetBrains Mono',monospace;color:rgba(45,212,168,.75);background:rgba(45,212,168,.1);padding:1px 6px;border-radius:10px}
+.pentry{padding:7px 9px;border-radius:7px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05);margin-bottom:3px;cursor:pointer;transition:background 180ms;animation:sir 300ms cubic-bezier(.16,1,.3,1) both}
+.pentry:hover{background:rgba(255,255,255,.06)}
+@keyframes sir{from{transform:translateX(16px);opacity:0}to{transform:translateX(0);opacity:1}}
+.pe-l{font-size:11px;font-weight:500;color:rgba(255,255,255,.8);margin-bottom:2px}
+.pe-m{font-size:10px;color:rgba(255,255,255,.32);font-family:'JetBrains Mono',monospace}
+
+/* Conversation overlay — floats above orb */
+.convo{position:fixed;bottom:130px;left:0;right:240px;display:flex;flex-direction:column;gap:10px;padding:0 40px;z-index:20;pointer-events:none;transition:right 320ms cubic-bezier(.16,1,.3,1)}
+.bubble{max-width:520px;padding:10px 16px;border-radius:14px;font-size:14px;line-height:1.6;animation:bpop 280ms cubic-bezier(.16,1,.3,1) both;backdrop-filter:blur(12px)}
+.bubble.user{background:rgba(45,212,168,.12);border:1px solid rgba(45,212,168,.2);color:rgba(255,255,255,.85);align-self:flex-end;border-bottom-right-radius:4px}
+.bubble.jarvis{background:rgba(22,23,29,.7);border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.9);align-self:flex-start;border-bottom-left-radius:4px}
+.bubble.thinking{color:rgba(255,255,255,.4);font-style:italic}
+@keyframes bpop{from{transform:scale(.95) translateY(8px);opacity:0}to{transform:scale(1) translateY(0);opacity:1}}
+.tool-tag{display:inline-block;font-size:10px;font-family:'JetBrains Mono',monospace;color:rgba(45,212,168,.7);background:rgba(45,212,168,.08);border:1px solid rgba(45,212,168,.15);padding:2px 7px;border-radius:4px;margin-bottom:5px}
+
+/* Mic bar */
+.mbar{position:fixed;bottom:0;left:0;right:240px;height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none;z-index:40;transition:right 320ms cubic-bezier(.16,1,.3,1)}
+.mbtn{width:64px;height:64px;border-radius:50%;background:#16171D;border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:all;transition:background 200ms,border-color 200ms,box-shadow 200ms;position:relative;color:#fff}
+.mbtn:hover:not(:disabled){background:#1d1e28;border-color:rgba(255,255,255,.15)}
+.mbtn:disabled{opacity:.4;cursor:not-allowed}
+.mbtn.act{border-color:#2DD4A8;box-shadow:0 0 24px rgba(45,212,168,.5)}
+.mbtn.act::before{content:'';position:absolute;inset:-1px;border-radius:50%;border:2px solid rgba(45,212,168,.45);animation:mp 1.4s cubic-bezier(.16,1,.3,1) infinite}
+@keyframes mp{0%{transform:scale(1);opacity:1}100%{transform:scale(1.65);opacity:0}}
+.mbtn svg{width:24px;height:24px}
+.mhint{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.36);pointer-events:none;transition:color 200ms}
+.mhint.active{color:rgba(45,212,168,.7)}
+
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<canvas id="c"></canvas>
+<div class="nb nb1"></div>
+<div class="nb nb2"></div>
+<div class="nb nb3"></div>
+
+<!-- Header -->
+<header class="hdr">
+  <div class="wm"><div class="wmdot"></div>Trillion</div>
+  <div class="hdr-r">
+    <span class="conn-pill" id="connpill">connecting…</span>
+    <button class="gbtn" aria-label="Neural map">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="4" cy="6" r="2"/><circle cx="20" cy="6" r="2"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="18" r="2"/><line x1="6" y1="7" x2="10" y2="10"/><line x1="18" y1="7" x2="14" y2="10"/><line x1="6" y1="17" x2="10" y2="14"/><line x1="18" y1="17" x2="14" y2="14"/></svg>
+    </button>
+    <button class="gbtn" aria-label="Alerts">
+      <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span class="bdg"></span>
+    </button>
+    <button class="gbtn" aria-label="Settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- Activity panel -->
+<aside class="apanel" id="ap">
+  <div class="ptgl" id="ptgl">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+  </div>
+  <div class="pcont" id="pcont">
+    <div class="psec">
+      <div class="psec-h"><span class="psec-t">Inbox replies</span><span class="psec-c" id="inbox-count">0</span></div>
+      <div id="inbox-entries"></div>
+    </div>
+    <div class="psec">
+      <div class="psec-h"><span class="psec-t">Scout tasks</span><span class="psec-c">2</span></div>
+      <div class="pentry"><div class="pe-l">Monitor competitor pricing</div><div class="pe-m">Running · next 10:00</div></div>
+      <div class="pentry"><div class="pe-l">Track PR #482</div><div class="pe-m">Watching · CI pending</div></div>
+    </div>
+    <div class="psec">
+      <div class="psec-h"><span class="psec-t">Flux tasks</span><span class="psec-c">1</span></div>
+      <div class="pentry"><div class="pe-l">Weekly digest generation</div><div class="pe-m">Scheduled · 18:00</div></div>
+    </div>
+    <div class="psec">
+      <div class="psec-h"><span class="psec-t">Relay drafts</span><span class="psec-c">1</span></div>
+      <div class="pentry"><div class="pe-l">Reply to Sarah — contract</div><div class="pe-m">Awaiting review</div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- Conversation bubbles -->
+<div class="convo" id="convo"></div>
+
+<!-- Mic bar -->
+<div class="mbar" id="mbar">
+  <button class="mbtn" id="mbtn" aria-label="Toggle microphone" disabled>
+    <svg id="mic-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="9" y1="21" x2="15" y2="21"/></svg>
+    <svg id="mic-stop" viewBox="0 0 24 24" fill="currentColor" style="display:none"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+  </button>
+  <span class="mhint" id="mhint">Connecting to Jarvis…</span>
+</div>
+
+</div>
+
+<script>
+// ─── Canvas orb ──────────────────────────────────────────────
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W, H, cx, cy;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  cx = W / 2; cy = H / 2;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const STARS = Array.from({length: 180}, () => ({
+  x: Math.random(), y: Math.random(),
+  r: Math.random() * 1.4 + 0.3,
+  ph: Math.random() * Math.PI * 2,
+  sp: Math.random() * 1.5 + 0.8,
+}));
+
+let voiceBright = 0, targetVB = 0;
+function setVB(v) { targetVB = Math.max(0, Math.min(1, v)); }
+
+function drawFrame(t) {
+  voiceBright += (targetVB - voiceBright) * 0.06;
+  const p = Math.sin(t * Math.PI * 2 / 4) * 0.5 + 0.5;
+  const br = 0.55 + p * 0.45 + voiceBright * 0.7;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0E0F13';
+  ctx.fillRect(0, 0, W, H);
+  STARS.forEach(s => {
+    const tw = Math.sin(t * s.sp + s.ph) * 0.5 + 0.5;
+    ctx.beginPath();
+    ctx.arc(s.x * W, s.y * H, s.r * (0.7 + tw * 0.3), 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${0.2 + tw * 0.55})`;
+    ctx.fill();
+  });
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  let g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 220);
+  g.addColorStop(0, `rgba(45,212,168,${0.07 * br})`);
+  g.addColorStop(0.5, `rgba(45,212,168,${0.025 * br})`);
+  g.addColorStop(1, 'rgba(45,212,168,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, 220, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+  g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 155);
+  g.addColorStop(0, `rgba(80,60,180,${0.045 * br})`);
+  g.addColorStop(1, 'rgba(80,60,180,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, 155, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+  g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 100);
+  g.addColorStop(0, `rgba(45,212,168,${0.22 * br})`);
+  g.addColorStop(0.6, `rgba(45,212,168,${0.07 * br})`);
+  g.addColorStop(1, 'rgba(45,212,168,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, 100, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+  const r = 42 + p * 5 + voiceBright * 8;
+  g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  g.addColorStop(0, `rgba(210,255,245,${0.95 * br})`);
+  g.addColorStop(0.25, `rgba(45,212,168,${0.85 * br})`);
+  g.addColorStop(0.7, `rgba(20,160,120,${0.3 * br})`);
+  g.addColorStop(1, 'rgba(10,100,80,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+  g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 16 + voiceBright * 4);
+  g.addColorStop(0, `rgba(255,255,255,${0.65 * br})`);
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.beginPath(); ctx.arc(cx, cy, 16, 0, Math.PI * 2); ctx.fillStyle = g; ctx.fill();
+  ctx.restore();
+}
+let st;
+function loop(ts) { if (!st) st = ts; drawFrame((ts - st) / 1000); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+
+// ─── Panel toggle ─────────────────────────────────────────────
+const ap = document.getElementById('ap');
+const mbar = document.getElementById('mbar');
+const convo = document.getElementById('convo');
+document.getElementById('ptgl').addEventListener('click', () => {
+  const nowCol = ap.classList.toggle('col');
+  const r = nowCol ? '32px' : '240px';
+  mbar.style.right = r;
+  convo.style.right = r;
+});
+
+// ─── Conversation UI ──────────────────────────────────────────
+const MAX_BUBBLES = 6;
+let streamBubble = null;
+
+function addBubble(role, text, extra) {
+  // keep last N bubbles
+  while (convo.children.length >= MAX_BUBBLES) convo.removeChild(convo.firstChild);
+  const div = document.createElement('div');
+  div.className = `bubble ${role}`;
+  if (extra) {
+    const tag = document.createElement('div');
+    tag.className = 'tool-tag';
+    tag.textContent = extra;
+    div.appendChild(tag);
+    div.appendChild(document.createTextNode(text));
+  } else {
+    div.textContent = text;
+  }
+  convo.appendChild(div);
+  return div;
+}
+
+function setHint(text, active = false) {
+  const h = document.getElementById('mhint');
+  h.textContent = text;
+  h.className = 'mhint' + (active ? ' active' : '');
+}
+
+// ─── WebSocket ────────────────────────────────────────────────
+const WS_URL = 'ws://localhost:7800/ws';
+const pill = document.getElementById('connpill');
+const mbtn = document.getElementById('mbtn');
+let ws, pingInterval, reconnectTimer;
+let pendingToolName = null;
+
+function connect() {
+  pill.textContent = 'connecting…';
+  pill.className = 'conn-pill';
+  ws = new WebSocket(WS_URL);
+
+  ws.onopen = () => {
+    pill.textContent = 'connected';
+    pill.className = 'conn-pill ok';
+    mbtn.disabled = false;
+    setHint('Tap to speak');
+    pingInterval = setInterval(() => ws.readyState === 1 && ws.send('ping'), 15000);
+  };
+
+  ws.onclose = () => {
+    pill.textContent = 'offline';
+    pill.className = 'conn-pill err';
+    mbtn.disabled = true;
+    setHint('Server offline — run: python3 main.py --server');
+    clearInterval(pingInterval);
+    reconnectTimer = setTimeout(connect, 4000);
+  };
+
+  ws.onerror = () => ws.close();
+
+  ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+
+    if (msg.type === 'connected') return;
+
+    if (msg.type === 'status') {
+      const states = {
+        transcribing: ['Transcribing…', false],
+        thinking:     ['Thinking…',     false],
+        speaking:     ['Speaking…',     true],
+        idle:         ['Tap to speak',  false],
+      };
+      const [hint, active] = states[msg.state] || ['Tap to speak', false];
+      setHint(hint, active);
+
+      if (msg.state === 'thinking') setVB(0.3);
+      else if (msg.state === 'speaking') setVB(0.7);
+      else if (msg.state === 'idle') setVB(0);
+    }
+
+    if (msg.type === 'transcript' && msg.text) {
+      addBubble('user', msg.text);
+      streamBubble = null;
+    }
+
+    if (msg.type === 'tool') {
+      pendingToolName = msg.name.replace(/_/g, ' ');
+    }
+
+    if (msg.type === 'chunk') {
+      if (!streamBubble) {
+        streamBubble = addBubble('jarvis', '', pendingToolName ? `🔧 ${pendingToolName}` : null);
+        pendingToolName = null;
+      }
+      // Append chunk to last text node
+      const nodes = streamBubble.childNodes;
+      const last = nodes[nodes.length - 1];
+      if (last && last.nodeType === 3) last.textContent += msg.text;
+      else streamBubble.appendChild(document.createTextNode(msg.text));
+    }
+
+    if (msg.type === 'reply') {
+      streamBubble = null; // finished streaming
+    }
+
+    if (msg.type === 'error') {
+      addBubble('jarvis thinking', `⚠ ${msg.message}`);
+    }
+
+    if (msg.type === 'notice') {
+      const entries = document.getElementById('inbox-entries');
+      const count = document.getElementById('inbox-count');
+      const d = document.createElement('div');
+      d.className = 'pentry';
+      d.innerHTML = `<div class="pe-l">${msg.text}</div><div class="pe-m">just now · <span style="color:rgba(45,212,168,.7);cursor:pointer" onclick="dismissNotice('${msg.id}',this.parentElement.parentElement)">dismiss</span></div>`;
+      entries.prepend(d);
+      count.textContent = entries.children.length;
+    }
+  };
+}
+
+function dismissNotice(id, el) {
+  ws && ws.readyState === 1 && ws.send(JSON.stringify({type: 'dismiss', id}));
+  el && el.remove();
+  const count = document.getElementById('inbox-count');
+  count.textContent = document.getElementById('inbox-entries').children.length;
+}
+
+connect();
+
+// ─── Mic / MediaRecorder ──────────────────────────────────────
+let mediaRecorder, audioChunks = [], recording = false;
+let amplitudeInterval;
+
+async function startRecording() {
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+  } catch (e) {
+    addBubble('jarvis thinking', '⚠ Microphone access denied. Allow mic in browser settings.');
+    return false;
+  }
+
+  audioChunks = [];
+  // Prefer webm/opus; fall back to whatever the browser supports
+  const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+    ? 'audio/webm;codecs=opus'
+    : MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
+  mediaRecorder = mimeType
+    ? new MediaRecorder(stream, { mimeType })
+    : new MediaRecorder(stream);
+
+  mediaRecorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
+  mediaRecorder.start(100); // collect chunks every 100ms
+
+  // Simulate mic amplitude on orb while recording
+  setVB(0.75);
+  amplitudeInterval = setInterval(() => setVB(0.45 + Math.random() * 0.55), 140);
+  return true;
+}
+
+async function stopRecording() {
+  clearInterval(amplitudeInterval);
+  setVB(0.2);
+  return new Promise(resolve => {
+    mediaRecorder.onstop = async () => {
+      const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+      // Stop all mic tracks
+      mediaRecorder.stream.getTracks().forEach(t => t.stop());
+      if (blob.size < 1000) { resolve(null); return; } // too short
+      const buf = await blob.arrayBuffer();
+      resolve(buf);
+    };
+    mediaRecorder.stop();
+  });
+}
+
+mbtn.addEventListener('click', async () => {
+  if (!ws || ws.readyState !== 1) return;
+
+  if (!recording) {
+    const ok = await startRecording();
+    if (!ok) return;
+    recording = true;
+    mbtn.classList.add('act');
+    document.getElementById('mic-on').style.display = 'none';
+    document.getElementById('mic-stop').style.display = '';
+    setHint('Listening… tap to send', true);
+  } else {
+    recording = false;
+    mbtn.classList.remove('act');
+    document.getElementById('mic-on').style.display = '';
+    document.getElementById('mic-stop').style.display = 'none';
+    setHint('Processing…');
+
+    const audioBuf = await stopRecording();
+    if (!audioBuf) {
+      setHint('Too short — try again');
+      setTimeout(() => setHint('Tap to speak'), 2000);
+      return;
+    }
+    ws.send(audioBuf);
+  }
+});
+
+// Space bar shortcut — hold to record, release to send
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !e.repeat && !recording && !mbtn.disabled) {
+    e.preventDefault();
+    mbtn.click();
+  }
+});
+document.addEventListener('keyup', e => {
+  if (e.code === 'Space' && recording) {
+    e.preventDefault();
+    mbtn.click();
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+model: claude-sonnet-4-6
+
+voice:
+  elevenlabs_voice_id: "21m00Tcm4TlvDq8ikWAM"  # Rachel
+  elevenlabs_voice_name: Rachel
+
+quiet_hours:
+  start: "22:00"
+  end: "08:00"
+
+heartbeat_paused: false
+
+heartbeat_checks:
+  - name: daily_greeting
+    fn: daily_greeting
+    interval_seconds: 86400
+    importance: low
+
+confirmation_gate:
+  timeout_seconds: 30

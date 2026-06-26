@@ -1,0 +1,16 @@
+anthropic>=0.30
+python-dotenv
+pyyaml
+schedule
+duckduckgo-search
+
+# Tier 3 — voice
+deepgram-sdk
+elevenlabs
+sounddevice
+pynput
+numpy
+
+# Tier 3b — web UI server
+fastapi
+uvicorn[standard]
